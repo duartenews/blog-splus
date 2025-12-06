@@ -1,0 +1,66 @@
+{
+  "servers": {
+    "n8n-mcp": {
+      "command": "npx",
+      "args": ["n8n-mcp"],
+      "env": {
+        "MCP_MODE": "stdio",
+        "LOG_LEVEL": "error",
+        "DISABLE_CONSOLE_OUTPUT": "true",
+        "N8N_API_URL": "https://n8nsplus.up.railway.app",
+        "N8N_API_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2OGE5M2U2NS04Mzk2LTRlY2YtOTY0ZS0xZGFjZjIzMmZhYWQiLCJpc3MiOiJuOG4iLCJhdWQiOiJwdWJsaWMtYXBpIiwiaWF0IjoxNzYyNzI3NjA5fQ.O7Q6idoEwe45bfzG2ayMV240EECxJppVgo31Fvtx7jE"
+      }
+    }
+    // ,
+  //   "sequentialthinking": {
+  //     "command": "npx",
+  //     "args": ["-y", "@modelcontextprotocol/server-sequential-thinking"]
+  //   },
+  //   "supabase": {
+  //     "type": "http",
+  //     "url": "https://mcp.supabase.com/mcp?project_ref=vgjesyptuqxeoyhkenwd"
+  //   },
+  //   "Railway": {
+  //     "type": "stdio",
+  //     "command": "npx",
+  //     "args": ["-y", "@railway/mcp-server"]
+  //   },
+  //   "Sentry": {
+  //     "command": "npx",
+  //     "args": ["-y", "mcp-remote@latest", "https://mcp.sentry.dev/mcp"]
+  //   },
+  //      "playwright": {
+  //     "command": "npx",
+  //     "args": [
+  //       "@playwright/mcp@latest"
+  //     ]
+  //   },
+  //   "redis": {
+  //   "type": "stdio",
+  //   "command": "uvx",
+  //   "args": [
+  //     "--from", "redis-mcp-server@latest",
+  //     "redis-mcp-server",
+  //     "--url", "redis://:akZhETieVYpbchs56cUsrHu2rZCw2r01@redis-18341.crce220.us-east-1-4.ec2.cloud.redislabs.com:18341/0"
+  //   ]
+  // },
+  //   "serena": {
+  //     "type": "stdio",
+  //     "command": "uvx",
+  //     "args": [
+  //       "--from", "git+https://github.com/oraios/serena",
+  //       "serena",
+  //       "start-mcp-server",
+  //       "--project", "/Users/gui/SecretariaPlus-1",
+  //       "--context", "ide-assistant",
+  //       "--enable-web-dashboard", "false",
+  //       "--enable-gui-log-window", "false"
+  //     ]
+  //   },
+  //   "context7": {
+  //     "type": "stdio",
+  //     "command": "npx",
+  //     "args": ["-y", "@upstash/context7-mcp", "--api-key", "ctx7sk-ab49e689-ce05-4191-9d4c-999b29db4f8b"]
+  //   }
+  }
+}

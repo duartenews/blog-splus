@@ -1,0 +1,241 @@
+{
+  "name": "📝 Blog Automatizado - Geração de Posts com IA",
+  "nodes": [
+    {
+      "id": "node-1",
+      "name": "Agendamento Diário",
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "expression": "0 8 * * *",
+              "field": "cronExpression"
+            }
+          ]
+        }
+      },
+      "position": [0, 0],
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "notes": "Executa todos os dias às 08:00 (horário de São Paulo). Para alterar o horário, modifique a expressão cron."
+    },
+    {
+      "id": "node-2",
+      "name": "Definir Tema do Post",
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "tema",
+              "name": "tema",
+              "type": "string",
+              "value": "marketing digital para clínicas de estética"
+            },
+            {
+              "id": "nicho",
+              "name": "nicho",
+              "type": "string",
+              "value": "clínicas de estética, saúde e bem-estar"
+            }
+          ]
+        },
+        "duplicateItem": false,
+        "mode": "manual"
+      },
+      "position": [220, 0],
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "notes": "Configure aqui o tema e nicho do blog. O modelo vai gerar variações sobre este tema."
+    },
+    {
+      "id": "node-3",
+      "name": "Gerar Post com IA",
+      "parameters": {
+        "modelId": {
+          "mode": "id",
+          "value": "gpt-4o-mini"
+        },
+        "operation": "response",
+        "options": {
+          "maxTokens": 2000,
+          "temperature": 0.7,
+          "textFormat": {
+            "textOptions": [
+              {
+                "type": "json_object"
+              }
+            ]
+          }
+        },
+        "resource": "text",
+        "responses": {
+          "values": [
+            {
+              "content": "=Você é um redator especializado em blogs sobre {{ $json.tema }}.\n\nGere um post completo em português do Brasil para o nicho de {{ $json.nicho }}.\n\nO post deve ter:\n- Título chamativo e otimizado para SEO\n- Resumo curto (máximo 160 caracteres)\n- Conteúdo estruturado em seções com subtítulos (use ## para subtítulos)\n- Pelo menos 500 palavras\n- Linguagem profissional mas acessível\n- Call-to-action no final\n\nRetorne APENAS um JSON válido com as seguintes chaves (sem texto adicional):\n{\n  \"title\": \"título do post\",\n  \"excerpt\": \"resumo curto\",\n  \"content\": \"conteúdo completo em markdown\",\n  \"tags\": [\"tag1\", \"tag2\", \"tag3\"]\n}",
+              "role": "user",
+              "type": "text"
+            }
+          ]
+        },
+        "simplify": true
+      },
+      "position": [440, 0],
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "notes": "Usa GPT-4o-mini por padrão. Configure suas credenciais OpenAI no n8n."
+    },
+    {
+      "id": "node-4",
+      "name": "Parse JSON Response",
+      "parameters": {
+        "jsCode": "// Parse o JSON retornado pela OpenAI\nconst response = $input.first().json;\n\nlet postData;\n\ntry {\n  // Tenta extrair o content da resposta\n  let content = response.output || response.message?.content || response.content || JSON.stringify(response);\n  \n  // Se for string, faz parse\n  if (typeof content === 'string') {\n    // Remove possíveis marcadores de código\n    content = content.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim();\n    postData = JSON.parse(content);\n  } else {\n    postData = content;\n  }\n} catch (e) {\n  throw new Error('Erro ao fazer parse do JSON: ' + e.message);\n}\n\n// Valida campos obrigatórios\nif (!postData.title || !postData.content) {\n  throw new Error('JSON inválido: campos title e content são obrigatórios');\n}\n\n// Gera o slug a partir do título\nconst slug = postData.title\n  .toLowerCase()\n  .normalize('NFD')\n  .replace(/[\\u0300-\\u036f]/g, '') // Remove acentos\n  .replace(/[^a-z0-9\\s-]/g, '') // Remove caracteres especiais\n  .replace(/\\s+/g, '-') // Espaços viram hífens\n  .replace(/-+/g, '-') // Remove hífens duplicados\n  .replace(/^-|-$/g, '') // Remove hífens no início/fim\n  .substring(0, 100); // Limita tamanho\n\n// Adiciona timestamp para garantir unicidade\nconst timestamp = Date.now().toString(36);\nconst uniqueSlug = `${slug}-${timestamp}`;\n\nreturn {\n  json: {\n    title: postData.title,\n    slug: uniqueSlug,\n    excerpt: postData.excerpt || postData.title.substring(0, 160),\n    content: postData.content,\n    tags: postData.tags || [],\n    published_at: new Date().toISOString()\n  }\n};"
+      },
+      "position": [660, 0],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "notes": "Processa a resposta da OpenAI e gera o slug único para o post."
+    },
+    {
+      "id": "node-5",
+      "name": "Inserir no Supabase",
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SUPABASE_SERVICE_ROLE_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "jsonBody": "={\n  \"title\": {{ JSON.stringify($json.title) }},\n  \"slug\": {{ JSON.stringify($json.slug) }},\n  \"excerpt\": {{ JSON.stringify($json.excerpt) }},\n  \"content\": {{ JSON.stringify($json.content) }},\n  \"tags\": {{ JSON.stringify($json.tags) }},\n  \"published_at\": {{ JSON.stringify($json.published_at) }},\n  \"api_key\": {{ JSON.stringify($env.BLOG_INSERT_API_KEY) }}\n}",
+        "method": "POST",
+        "options": {},
+        "sendBody": true,
+        "sendHeaders": true,
+        "specifyBody": "json",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/posts"
+      },
+      "position": [880, 0],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "notes": "Insere o post no Supabase. Requer variáveis de ambiente configuradas no n8n."
+    },
+    {
+      "id": "node-6",
+      "name": "Log de Sucesso",
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "status",
+              "name": "status",
+              "type": "string",
+              "value": "success"
+            },
+            {
+              "id": "message",
+              "name": "message",
+              "type": "string",
+              "value": "=Post criado com sucesso: {{ $json.title }}"
+            },
+            {
+              "id": "post_id",
+              "name": "post_id",
+              "type": "string",
+              "value": "={{ $json.id }}"
+            },
+            {
+              "id": "created_at",
+              "name": "created_at",
+              "type": "string",
+              "value": "={{ new Date().toISOString() }}"
+            }
+          ]
+        },
+        "duplicateItem": false,
+        "mode": "manual"
+      },
+      "position": [1100, 0],
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "notes": "Registra o sucesso da operação."
+    }
+  ],
+  "connections": {
+    "Agendamento Diário": {
+      "main": [
+        [
+          {
+            "node": "Definir Tema do Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Definir Tema do Post": {
+      "main": [
+        [
+          {
+            "node": "Gerar Post com IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gerar Post com IA": {
+      "main": [
+        [
+          {
+            "node": "Parse JSON Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse JSON Response": {
+      "main": [
+        [
+          {
+            "node": "Inserir no Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Inserir no Supabase": {
+      "main": [
+        [
+          {
+            "node": "Log de Sucesso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  }
+}
