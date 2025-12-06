@@ -62,7 +62,7 @@ export default async function PostPage({
       <header className="mx-auto max-w-3xl px-5 pb-8 pt-6 sm:px-8">
         <div className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-medium text-gray-500 shadow-sm">
           <span className="text-[var(--color-accent)]">✦</span>
-          Conteúdo gerado por IA
+          Apenas para clínicas
         </div>
 
         <h1 className="mt-5 text-3xl font-semibold leading-tight text-gray-900 sm:text-4xl">
